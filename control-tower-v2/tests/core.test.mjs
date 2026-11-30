@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createTask,advance,publicStatus} from "../core.mjs";
+import {DOMAINS,createTask,advance,publicStatus} from "../core.mjs";
 const t0="2026-11-17T03:00:00Z",t1="2026-11-17T03:01:00Z",
   t2="2026-11-17T03:02:00Z",t3="2026-11-17T03:03:00Z",
   t4="2026-11-17T03:04:00Z";
@@ -84,4 +84,29 @@ test("backdated transitions and future evidence are rejected",()=>{
   assert.throws(()=>advance(x,{type:"VERIFY",at:t4,verifier:"audit",proof:{
     outcome:"pass",ref:"https://example.org/result",checkedAt:"2026-11-17T03:10:00Z",
     sourceLevel:"L0",origin:"external-tool"}}));
+});
+
+test("five independent domains retain backwards compatibility",()=>{
+  assert.deepEqual(DOMAINS,["school","investment","personal","edujob","teacher_os"]);
+  assert.equal(Object.isFrozen(DOMAINS),true);
+  for(const domain of DOMAINS){
+    const task=createTask({id:"ct-domain-"+domain,domain,summary:"비식별 검증"},t0);
+    assert.equal(task.domain,domain);
+    assert.equal(task.version,2);
+    assert.equal(publicStatus(task).domain,domain);
+  }
+});
+test("Teacher OS has the same approval and independent evidence gates",()=>{
+  let x=createTask({id:"ct-teacher-os-01",domain:"teacher_os",summary:"교사 전용 화면 검증"},t0);
+  x=advance(x,{type:"PLAN",at:t1,nextAction:"비식별 운영 검증"});
+  const change={...rw,kind:"deploy",scope:"synthetic:teacher-os-test"};
+  x=advance(x,{type:"REQUEST_APPROVAL",at:t2,change});
+  assert.throws(()=>advance(x,{type:"START",at:t3,kind:"deploy",scope:change.scope,executor:"worker"}));
+  x=advance(x,{type:"GRANT_APPROVAL",at:t3,actor:"user",approvalId:change.approvalId,scope:change.scope,expiresAt:"2026-11-18T00:00:00Z"});
+  x=advance(x,{type:"START",at:t4,kind:"deploy",scope:change.scope,executor:"worker"});
+  x=advance(x,{type:"REPORT_RESULT",at:"2026-11-17T03:05:00Z",resultRef:"https://example.org/synthetic"});
+  const proof={outcome:"pass",ref:"https://example.org/synthetic-proof",checkedAt:"2026-11-17T03:06:00Z",sourceLevel:"L0",origin:"external-tool"};
+  assert.throws(()=>advance(x,{type:"VERIFY",at:proof.checkedAt,verifier:"worker",proof}));
+  assert.throws(()=>advance(x,{type:"VERIFY",at:proof.checkedAt,verifier:"audit",proof:{...proof,sourceLevel:"L1",origin:"user-confirmation"}}));
+  assert.equal(advance(x,{type:"VERIFY",at:proof.checkedAt,verifier:"audit",proof}).status,"completed");
 });

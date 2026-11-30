@@ -3,7 +3,7 @@
  * The host must authenticate approvals and verify external evidence. This module
  * must not receive student, financial, credential, or production payloads.
  */
-export const DOMAINS=Object.freeze(["school","investment","personal","edujob"]);
+export const DOMAINS=Object.freeze(["school","investment","personal","edujob","teacher_os"]);
 export const STATES=Object.freeze(["intake","planned","awaiting_approval","executing","verifying","completed","failed","blocked"]);
 export const WRITE_KINDS=Object.freeze(["email_send","calendar_change","file_write","repo_write","deploy","production_change","account_change","trade"]);
 const ID=/^[a-zA-Z0-9][a-zA-Z0-9:_-]{2,79}$/;
