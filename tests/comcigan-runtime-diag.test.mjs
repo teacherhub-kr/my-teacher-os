@@ -19,3 +19,6 @@ test('rejects unreasonable line numbers', () => {
   e.stack = 'TypeError: confidential\nat fn (/node_modules/comcigan/lib/index.js:99999999999:2)';
   assert.equal(upstreamFailureFingerprint(e),'null-read-line-none');
 });
+test('known teacher adapter is reported with a fixed alias', () => { const e = new Error('PRIVATE'); e.stack = 'Error: PRIVATE\n    at init (/secret/node_modules/comcigan/dist/comcigan-teacher.js:46:7)'; assert.equal(upstreamFailureFingerprint(e), 'other-a-line-46'); });
+test('known class adapter supports Windows paths', () => { const e = new Error('PRIVATE'); e.stack = 'Error: PRIVATE\n    at init (C:\\secret\\node_modules\\comcigan\\dist\\comcigan.js:46:9)'; assert.equal(upstreamFailureFingerprint(e), 'other-b-line-46'); });
+test('unknown adapter preserves the sanitized fallback', () => { const e = new Error('PRIVATE'); e.stack = 'Error: PRIVATE\n    at init (/secret/node_modules/comcigan/dist/unknown.js:46:3)'; const value = upstreamFailureFingerprint(e); assert.equal(value, 'other-line-46'); assert.doesNotMatch(value, /PRIVATE|secret|node_modules|comcigan|teacher/i); });
