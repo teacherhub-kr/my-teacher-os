@@ -18,5 +18,7 @@ export function upstreamFailureFingerprint(error) {
   const match = stack.match(/(?:^|\n)\s*at [^\n]*?(?:\/|\\)node_modules(?:\/|\\)comcigan(?:\/|\\)[^\n:()]*?:(\d+):\d+/i);
   const line = match ? Number(match[1]) : 0;
   const loc = Number.isSafeInteger(line) && line > 0 && line < 100000 ? String(line) : 'none';
-  return mode + '-line-' + loc;
+  // Fixed aliases: a is the teacher adapter, b is the class adapter; paths and messages stay private.
+  const adapter = match && /(?:\/|\\)dist(?:\/|\\)comcigan-teacher\.js:\d+:\d+/i.test(match[0]) ? '-a' : match && /(?:\/|\\)dist(?:\/|\\)comcigan\.js:\d+:\d+/i.test(match[0]) ? '-b' : '';
+  return mode + adapter + '-line-' + loc;
 }
